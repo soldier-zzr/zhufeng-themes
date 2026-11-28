@@ -118,6 +118,9 @@ html,body[${FLAG}]{background:transparent}
 #${LAYER_ID} .zf-dark{opacity:0}
 body[data-ds-dark-theme] #${LAYER_ID} .zf-light{opacity:0}
 body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
+[data-chat-running] [data-zf-label]{font-size:0!important}
+[data-chat-running] [data-zf-label]::before{content:attr(data-zf-label);font-size:var(--zf-fs,14px)}
+[data-chat-running] [data-zf-label]::after{content:none!important}
 #${PET_ID}{position:fixed;right:28px;bottom:132px;z-index:2147482000;display:flex;flex-direction:column;align-items:center;gap:4px;
   user-select:none;-webkit-user-select:none;cursor:grab;-webkit-app-region:no-drag;touch-action:none}
 #${PET_ID}.zf-drag{cursor:grabbing}
@@ -261,6 +264,43 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
       shown = { mood: next.mood, line }
     }
 
+    // ---- 运行状态行：「深度求索中，用时 58秒 ···」→「架设路绳 58秒 ···」 --------------------
+    // 文字归 DSH 所有、每秒重写，这里不碰它：只给文字元素加 data-zf-label，再用 CSS 把原文换成登山用语。
+    const CLIMB_WORDS = ['攀登中', '破冰前行', '架设路绳', '向上突击', '冲顶中', '扎营整备', '穿越冰川', '登顶在望']
+    const WORD_MS = 8000
+    let word = pick(CLIMB_WORDS)
+    let wordAt = Date.now()
+
+    function climbLabel(hostText) {
+      if (Date.now() - wordAt > WORD_MS) {
+        let next = pick(CLIMB_WORDS)
+        if (next === word) next = CLIMB_WORDS[(CLIMB_WORDS.indexOf(word) + 1) % CLIMB_WORDS.length]
+        word = next
+        wordAt = Date.now()
+      }
+      const text = String(hostText || '').trim()
+      // 中文「…用时 2分7秒 ···」，英文「… for 2m 7s ···」，其他语言取第一个数字起的部分
+      const m = text.match(/用时\s*(.+?)\s*[·.…]*$/) || text.match(/\bfor\s+(.+?)\s*[·.…]*$/i) || text.match(/(\d.*?)\s*[·.…]*$/)
+      return m ? `${word} ${m[1]} ···` : `${word}…`
+    }
+
+    function decorateRunning() {
+      const rows = document.querySelectorAll('[data-chat-running]')
+      for (const row of rows) {
+        const spans = row.querySelectorAll('[data-shimmer] [class*="text"]')
+        if (spans.length === 0) continue
+        const base = Array.from(spans).find((el) => !el.hasAttribute('data-shimmer-text')) || spans[0]
+        const host = base.hasAttribute('data-shimmer-text') ? base.getAttribute('data-shimmer-text') : base.textContent
+        const label = climbLabel(host)
+        for (const el of spans) {
+          if (!el.style.getPropertyValue('--zf-fs') && el.parentElement) {
+            el.style.setProperty('--zf-fs', getComputedStyle(el.parentElement).fontSize)
+          }
+          if (el.getAttribute('data-zf-label') !== label) el.setAttribute('data-zf-label', label)
+        }
+      }
+    }
+
     function apply(ctx) {
       try {
         if (ctx.theme && typeof ctx.theme.overrideTokens === 'function') {
@@ -297,6 +337,25 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
           document.body.removeAttribute(FLAG)
         }
       }, 'zhufeng-theme: scene and pet')
+
+      ctx.effect(() => {
+        let queued = false
+        const run = () => { queued = false; try { decorateRunning() } catch (err) {} }
+        const observer = new MutationObserver(() => {
+          if (queued) return
+          queued = true
+          requestAnimationFrame(run)
+        })
+        // 只看文字和节点变化，不看属性，避免自己加的属性又触发自己
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+        const timer = setInterval(run, 1000)
+        run()
+        return () => {
+          observer.disconnect()
+          clearInterval(timer)
+          for (const el of document.querySelectorAll('[data-zf-label]')) el.removeAttribute('data-zf-label')
+        }
+      }, 'zhufeng-theme: climbing status words')
     }
 
     return { name: 'dsh-zhufeng-theme-client', inject: ['theme'], apply }

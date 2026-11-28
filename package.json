@@ -1,6 +1,6 @@
 {
   "name": "dsh-zhufeng-theme",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "珠峰主题：日照金山 / 星夜珠峰双模式配色、动态雪山背景、右下角珠小峰桌宠（随对话状态换表情）。",
   "keywords": ["dsh-plugin", "deepseek-harness", "theme", "skin", "pet", "zhufeng"],
   "license": "MIT",

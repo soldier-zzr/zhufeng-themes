@@ -44,6 +44,7 @@ dsh plugin --profile web add github:soldier-zzr/zhufeng-themes
 - 珠小峰可以拖到任何位置，位置会记住；点它会说一句话。
 - 鼠标移上去右上角有 ×，让它去休息；右下角的 🐾 按钮叫它回来。
 - 背景跟着 DSH 的浅色 / 深色设置自动切换。
+- AI 思考时，底部的「深度求索中，用时 58秒」会换成「架设路绳 58秒」这样的登山用语，每 8 秒换一个。
 
 ## 安装到 Claude Code
 
