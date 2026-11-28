@@ -1,10 +1,12 @@
 /**
  * dsh-zhufeng-theme — client half.
  *
- *  · 配色：把珠峰色板写进 DSH 的 --dsw-* 浅色/深色令牌（日照金山 / 星夜珠峰）。
- *  · 背景：雪山场景铺在整个界面后面（z-index -1），壳层底色改成半透明，让山透出来。
- *          DSH 深色模式由 body[data-ds-dark-theme] 决定，背景跟着换成星夜版。
- *  · 桌宠：珠小峰住在右下角，每秒读一次 /zhufeng/state 换表情；点它会说一句话；可拖动，位置会记住。
+ *  · 配色：珠峰色板写进 DSH 的 --dsw-* 浅色/深色令牌（日照金山 / 星夜珠峰）。
+ *  · 背景：雪山场景铺在整个界面后面，壳层底色改成半透明，让山透出来。
+ *  · 运行状态行：「深度求索中，用时 58秒」显示成「架设路绳 58秒」。
+ *  · 珠小峰：右下角桌宠，跟着对话状态换表情；可拖动；点它说话；右键或 ⋯ 打开菜单：
+ *      今日战报（完成轮数、工具次数、AI 干活时长、专注番茄、连续使用天数）、
+ *      🍅 25 分钟专注、完成/确认系统通知、提示音、休息提醒、大小、复位。
  */
 
 window.__ModuleLoader__.load({
@@ -108,7 +110,10 @@ window.__ModuleLoader__.load({
       '--dsw-alias-scrollbar-hover-l1': p('#B5AC9C', '#3A4B6E'),
     }
 
-    // ---- 背景层与桌宠样式 ------------------------------------------------------
+
+    // ---- 样式 ----------------------------------------------------------------
+    const FONT = '-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
+    const CARD = 'background:var(--dsw-alias-bg-layer-1,#F9F7F3);color:var(--dsw-alias-label-primary,#131B2A);box-shadow:0 8px 28px rgba(10,17,32,.18)'
     const CSS = `
 body[${FLAG}]{--dsw-alias-bg-base:${glass(L.page, SEE.page.light)};--dsw-specific-sidebar-fill:${glass(L.side, SEE.side.light)}}
 body[data-ds-dark-theme][${FLAG}]{--dsw-alias-bg-base:${glass(D.page, SEE.page.dark)};--dsw-specific-sidebar-fill:${glass(D.side, SEE.side.dark)}}
@@ -121,76 +126,175 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
 [data-chat-running] [data-zf-label]{font-size:0!important}
 [data-chat-running] [data-zf-label]::before{content:attr(data-zf-label);font-size:var(--zf-fs,14px)}
 [data-chat-running] [data-zf-label]::after{content:none!important}
-#${PET_ID}{position:fixed;right:28px;bottom:132px;z-index:2147482000;display:flex;flex-direction:column;align-items:center;gap:4px;
-  user-select:none;-webkit-user-select:none;cursor:grab;-webkit-app-region:no-drag;touch-action:none}
+
+#${PET_ID}{--zf-w:104px;position:fixed;right:28px;bottom:132px;z-index:2147482000;display:flex;flex-direction:column;align-items:center;gap:4px;
+  user-select:none;-webkit-user-select:none;cursor:grab;-webkit-app-region:no-drag;touch-action:none;font-family:${FONT}}
+#${PET_ID}[data-size="s"]{--zf-w:80px}
+#${PET_ID}[data-size="l"]{--zf-w:136px}
 #${PET_ID}.zf-drag{cursor:grabbing}
-#${PET_ID} img{width:104px;height:149px;display:block;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(10,17,32,.18))}
-#${PET_ID} .zf-say{font:500 12.5px/18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:4px 12px;border-radius:12px;max-width:180px;text-align:center;
-  background:var(--dsw-alias-bg-layer-1,#F9F7F3);color:var(--dsw-alias-label-primary,#131B2A);box-shadow:0 4px 14px rgba(10,17,32,.16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#${PET_ID} .zf-x{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;font:12px/18px sans-serif;cursor:pointer;opacity:0;transition:opacity .2s;
-  background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-secondary,#384255);box-shadow:0 2px 6px rgba(10,17,32,.2)}
-#${PET_ID}:hover .zf-x{opacity:1}
-#zhufeng-pet-call{position:fixed;right:18px;bottom:132px;z-index:2147482000;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;font-size:16px;
-  background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 4px 12px rgba(10,17,32,.2);-webkit-app-region:no-drag}
+#${PET_ID} > img{width:var(--zf-w);height:calc(var(--zf-w) * 473 / 330);display:block;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(10,17,32,.18));transition:transform .25s ease}
+#${PET_ID}[data-alert] > img{animation:zf-hop .6s ease-in-out 3}
+@keyframes zf-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
+#${PET_ID} .zf-say{font:500 12.5px/18px ${FONT};padding:4px 12px;border-radius:12px;max-width:200px;text-align:center;${CARD};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#${PET_ID}[data-alert] .zf-say{background:var(--dsw-alias-brand-primary,#2F5F9E);color:var(--dsw-alias-brand-primary-invert,#fff)}
+#${PET_ID} .zf-tools{position:absolute;top:-4px;right:-8px;display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity .2s}
+#${PET_ID}:hover .zf-tools,#${PET_ID}[data-open] .zf-tools{opacity:1}
+#${PET_ID} .zf-tools button{width:22px;height:22px;border-radius:50%;border:0;font:13px/22px ${FONT};cursor:pointer;padding:0;${CARD}}
+
+#zhufeng-panel{position:fixed;z-index:2147482001;width:272px;border-radius:16px;padding:14px 14px 10px;font:13px/20px ${FONT};${CARD};
+  border:.5px solid var(--dsw-alias-border-l2,#DDD6CA);-webkit-app-region:no-drag}
+#zhufeng-panel h4{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+#zhufeng-panel h4 small{font-weight:400;color:var(--dsw-alias-label-tertiary,#566072);font-size:12px}
+#zhufeng-panel .zf-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#zhufeng-panel .zf-stat{border-radius:10px;padding:6px 10px;background:var(--dsw-alias-interactive-bg-hover,#E8E3DA)}
+#zhufeng-panel .zf-stat b{display:block;font-size:17px;line-height:22px;font-variant-numeric:tabular-nums}
+#zhufeng-panel .zf-stat span{font-size:11.5px;color:var(--dsw-alias-label-secondary,#384255)}
+#zhufeng-panel .zf-focus{width:100%;border:0;border-radius:10px;padding:7px 0;margin-bottom:8px;cursor:pointer;font:600 13px/20px ${FONT};
+  background:var(--dsw-alias-button-primary-fill,#2F5F9E);color:var(--dsw-alias-brand-primary-invert,#fff)}
+#zhufeng-panel .zf-focus[data-on]{background:var(--dsw-alias-state-warn-primary,#B8862F)}
+#zhufeng-panel label{display:flex;justify-content:space-between;align-items:center;padding:4px 2px;cursor:pointer}
+#zhufeng-panel label span small{display:block;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary,#566072)}
+#zhufeng-panel input[type=checkbox]{width:16px;height:16px;accent-color:var(--dsw-alias-brand-primary,#2F5F9E);cursor:pointer}
+#zhufeng-panel .zf-row{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 4px}
+#zhufeng-panel .zf-seg{display:flex;border-radius:8px;overflow:hidden;background:var(--dsw-alias-interactive-bg-hover,#E8E3DA)}
+#zhufeng-panel .zf-seg button{border:0;background:none;padding:2px 10px;font:12px/20px ${FONT};cursor:pointer;color:inherit}
+#zhufeng-panel .zf-seg button[data-on]{background:var(--dsw-alias-button-primary-fill,#2F5F9E);color:var(--dsw-alias-brand-primary-invert,#fff)}
+#zhufeng-panel .zf-foot{display:flex;justify-content:space-between;margin-top:6px;padding-top:8px;border-top:.5px solid var(--dsw-alias-border-l2,#DDD6CA)}
+#zhufeng-panel .zf-foot button{border:0;background:none;cursor:pointer;color:var(--dsw-alias-label-secondary,#384255);font:12px/18px ${FONT};padding:0}
+#zhufeng-pet-call{position:fixed;right:18px;bottom:132px;z-index:2147482000;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;font-size:16px;${CARD};-webkit-app-region:no-drag}
+@media (prefers-reduced-motion: reduce){#${PET_ID}[data-alert] > img{animation:none}}
 `
+
+    // ---- 台词 ----------------------------------------------------------------
     const IDLE_LINES = ['一起向上！', '我在这儿陪你～', '今天也向上一点点', '有事随时叫我', '看见更大的世界']
-    const TAP_LINES = ['嘿嘿，被你发现啦', '一起向上！', '今天的课备好了吗？', '把一技之长卖到线上～', '我是珠小峰，请多关照']
+    const TAP_LINES = [
+      '一起向上！', '先完成，再完美', '内容就是最好的销售', '把一技之长卖到线上～', '今天的课备好了吗？',
+      '一节好课，从一个好问题开始', '学员的结果，就是你的招牌', '把肚子里的干货倒出来吧', '慢慢来，比较快',
+      '今天比昨天多走一步就好', '你讲的，正是别人需要的', '真诚是最好的套路', '我是珠小峰，请多关照',
+    ]
     const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-    function ensureStyle() {
-      let style = document.getElementById(STYLE_ID)
-      if (!style) {
-        style = document.createElement('style')
-        style.id = STYLE_ID
-        style.textContent = CSS
-      }
-      if (document.head.lastElementChild !== style) document.head.append(style)
+    function greeting() {
+      const h = new Date().getHours()
+      if (h < 6) return '夜深了，早点休息哦'
+      if (h < 9) return '早上好！今天也一起向上'
+      if (h < 12) return '上午好，状态正佳～'
+      if (h < 14) return '中午啦，记得吃饭'
+      if (h < 18) return '下午好，再冲一把！'
+      if (h < 22) return '晚上好，辛苦啦'
+      return '夜深了，别熬太晚哦'
     }
 
-    function ensureScene() {
-      if (document.getElementById(LAYER_ID)) return
-      const layer = document.createElement('div')
-      layer.id = LAYER_ID
-      layer.setAttribute('aria-hidden', 'true')
-      for (const mode of ['light', 'dark']) {
-        const img = document.createElement('img')
-        img.className = `zf-${mode}`
-        img.alt = ''
-        img.src = `${ART}/scene-${mode}.svg`
-        layer.append(img)
-      }
-      document.body.prepend(layer)
-      document.body.setAttribute(FLAG, '1')
-    }
-
+    // ---- 小工具 --------------------------------------------------------------
     function readJson(key) {
       try { return JSON.parse(localStorage.getItem(key) || 'null') } catch (err) { return null }
     }
     function writeJson(key, value) {
       try { localStorage.setItem(key, JSON.stringify(value)) } catch (err) {}
     }
+    function dayKey() {
+      const d = new Date()
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+    }
+    function el(tag, props = {}, children = []) {
+      const node = document.createElement(tag)
+      for (const [k, v] of Object.entries(props)) {
+        if (k === 'text') node.textContent = v
+        else if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
+        else if (v !== undefined && v !== false) node.setAttribute(k, v === true ? '' : v)
+      }
+      for (const child of children) if (child) node.append(child)
+      return node
+    }
+    const mmss = (ms) => {
+      const s = Math.max(0, Math.ceil(ms / 1000))
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+    }
+    const minutes = (ms) => Math.round(ms / 60000)
+
+    // ---- 设置（每台电脑自己记） -------------------------------------------------
+    const SETTINGS_KEY = 'zhufeng-settings'
+    const DEFAULTS = { notify: true, sound: true, rest: true, restMin: 50, size: 'm', greet: true }
+    let settings = { ...DEFAULTS, ...(readJson(SETTINGS_KEY) || {}) }
+    function setSetting(key, value) {
+      settings = { ...settings, [key]: value }
+      writeJson(SETTINGS_KEY, settings)
+    }
+
+    // ---- 提示音：现场合成，不用音频文件 -----------------------------------------
+    let audio = null
+    function audioCtx() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+        if (audio.state === 'suspended') audio.resume()
+        return audio
+      } catch (err) { return null }
+    }
+    // 浏览器要求先有一次点击才能出声：第一次点击页面时把声音准备好
+    function primeAudio() { audioCtx() }
+
+    function chime(kind) {
+      if (!settings.sound) return
+      const ac = audioCtx()
+      if (!ac) return
+      const notes = kind === 'done' ? [659.25, 830.61, 987.77] : kind === 'ask' ? [880, 880] : kind === 'rest' ? [523.25, 659.25] : [587.33, 783.99, 1046.5]
+      const gap = kind === 'ask' ? 0.16 : 0.11
+      notes.forEach((hz, i) => {
+        const t = ac.currentTime + i * gap
+        const osc = ac.createOscillator()
+        const gain = ac.createGain()
+        osc.type = 'sine'
+        osc.frequency.value = hz
+        gain.gain.setValueAtTime(0.0001, t)
+        gain.gain.exponentialRampToValueAtTime(0.12, t + 0.015)
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'done' ? 1.2 : 0.5))
+        osc.connect(gain).connect(ac.destination)
+        osc.start(t)
+        osc.stop(t + 1.3)
+      })
+    }
+
+    // ---- 系统通知：只在你没看着 DSH 时弹 ------------------------------------------
+    function away() {
+      return document.visibilityState !== 'visible' || !document.hasFocus()
+    }
+    function notify(title, body) {
+      if (!settings.notify || !away() || !('Notification' in window)) return
+      try {
+        if (Notification.permission === 'granted') new Notification(title, { body, silent: true })
+      } catch (err) {}
+    }
+    function askNotifyPermission() {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
+      } catch (err) {}
+    }
+
+    // ---- 珠小峰本体 ------------------------------------------------------------
+    let overlay = null           // 临时盖在主机状态之上的表情和台词：{ mood, line, until, alert }
+    let shown = { mood: 'idle', line: '一起向上！' }
+    let lastState = null
+    let seen = null              // 已经提醒过的事件计数
+
+    function say(mood, line, ms = 3500, alert = false) {
+      overlay = { mood, line, until: Date.now() + ms, alert }
+      paint()
+    }
 
     function mountPet() {
       if (readJson(HIDE_KEY) === true) return mountCall()
       document.getElementById('zhufeng-pet-call')?.remove()
-      if (document.getElementById(PET_ID)) return document.getElementById(PET_ID)
-      const pet = document.createElement('div')
-      pet.id = PET_ID
-      pet.setAttribute('role', 'img')
-      const img = document.createElement('img')
-      img.alt = '珠小峰'
-      img.src = `${ART}/idle.svg`
-      const say = document.createElement('div')
-      say.className = 'zf-say'
-      say.textContent = '一起向上！'
-      const close = document.createElement('button')
-      close.className = 'zf-x'
-      close.type = 'button'
-      close.title = '让珠小峰去休息'
-      close.textContent = '×'
-      close.addEventListener('pointerdown', (e) => e.stopPropagation())
-      close.addEventListener('click', () => { writeJson(HIDE_KEY, true); pet.remove(); mountCall() })
-      pet.append(close, img, say)
+      const existing = document.getElementById(PET_ID)
+      if (existing) return existing
+
+      const img = el('img', { alt: '珠小峰', src: `${ART}/idle.svg` })
+      const bubble = el('div', { class: 'zf-say', text: '一起向上！' })
+      const stop = (e) => e.stopPropagation()
+      const tools = el('div', { class: 'zf-tools' }, [
+        el('button', { type: 'button', title: '菜单', text: '⋯', onpointerdown: stop, onclick: (e) => { e.stopPropagation(); togglePanel() } }),
+        el('button', { type: 'button', title: '让珠小峰去休息', text: '×', onpointerdown: stop, onclick: (e) => { e.stopPropagation(); hidePet() } }),
+      ])
+      const pet = el('div', { id: PET_ID, role: 'img', 'data-size': settings.size }, [tools, img, bubble])
 
       const pos = readJson(POS_KEY)
       if (pos && Number.isFinite(pos.right) && Number.isFinite(pos.bottom)) {
@@ -198,9 +302,11 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
         pet.style.bottom = `${Math.max(0, pos.bottom)}px`
       }
 
-      // 拖动；没拖动就算点了一下，说一句话
+      // 拖动；没拖动就算点了一下：说一句话
       let start = null
       pet.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return
+        primeAudio()
         const r = pet.getBoundingClientRect()
         start = { x: e.clientX, y: e.clientY, right: innerWidth - r.right, bottom: innerHeight - r.bottom, moved: false }
         pet.setPointerCapture(e.pointerId)
@@ -213,56 +319,226 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
         pet.classList.add('zf-drag')
         pet.style.right = `${Math.min(innerWidth - 60, Math.max(0, start.right - dx))}px`
         pet.style.bottom = `${Math.min(innerHeight - 80, Math.max(0, start.bottom - dy))}px`
+        placePanel()
       })
       pet.addEventListener('pointerup', () => {
         if (!start) return
         pet.classList.remove('zf-drag')
         if (start.moved) writeJson(POS_KEY, { right: parseFloat(pet.style.right), bottom: parseFloat(pet.style.bottom) })
-        else { say.textContent = pick(TAP_LINES); tapUntil = Date.now() + 3000 }
+        else say(shown.mood === 'idle' ? 'received' : shown.mood, pick(TAP_LINES))
         start = null
       })
+      pet.addEventListener('contextmenu', (e) => { e.preventDefault(); togglePanel(true) })
       document.body.append(pet)
       return pet
     }
 
+    function hidePet() {
+      writeJson(HIDE_KEY, true)
+      closePanel()
+      document.getElementById(PET_ID)?.remove()
+      mountCall()
+    }
+
     function mountCall() {
       if (document.getElementById('zhufeng-pet-call')) return null
-      const call = document.createElement('button')
-      call.id = 'zhufeng-pet-call'
-      call.type = 'button'
-      call.title = '叫珠小峰回来'
-      call.textContent = '🐾'
-      call.addEventListener('click', () => { writeJson(HIDE_KEY, false); call.remove(); mountPet() })
-      document.body.append(call)
+      document.body.append(el('button', {
+        id: 'zhufeng-pet-call', type: 'button', title: '叫珠小峰回来', text: '🐾',
+        onclick: () => { writeJson(HIDE_KEY, false); document.getElementById('zhufeng-pet-call')?.remove(); mountPet(); say('received', '我回来啦！') },
+      }))
       return null
+    }
+
+    // ---- 番茄专注 --------------------------------------------------------------
+    const FOCUS_KEY = 'zhufeng-focus'
+    const FOCUS_MS = 25 * 60 * 1000
+    function focusState() { return readJson(FOCUS_KEY) || { until: 0, day: '', done: 0 } }
+    function focusDoneToday() { const f = focusState(); return f.day === dayKey() ? f.done : 0 }
+    function startFocus() {
+      const f = focusState()
+      writeJson(FOCUS_KEY, { ...f, until: Date.now() + FOCUS_MS })
+      say('cheer', '开始专注 25 分钟，冲！', 3000)
+      renderPanel()
+    }
+    function stopFocus() {
+      writeJson(FOCUS_KEY, { ...focusState(), until: 0 })
+      say('idle', '好，先停一下', 2500)
+      renderPanel()
+    }
+    function checkFocus() {
+      const f = focusState()
+      if (!f.until || Date.now() < f.until) return
+      const done = (f.day === dayKey() ? f.done : 0) + 1
+      writeJson(FOCUS_KEY, { until: 0, day: dayKey(), done })
+      say('summit', `专注完成！今天第 ${done} 个番茄`, 10000, true)
+      chime('focus')
+      notify('珠小峰：专注完成 🍅', `今天第 ${done} 个番茄，起来活动 5 分钟吧`)
+      renderPanel()
+    }
+
+    // ---- 休息提醒：你一直盯着 DSH 时才计时 ----------------------------------------
+    let activeMs = 0
+    let lastTick = Date.now()
+    function checkRest() {
+      const now = Date.now()
+      const step = Math.min(5000, now - lastTick)
+      lastTick = now
+      if (!settings.rest) { activeMs = 0; return }
+      if (!away()) activeMs += step
+      if (activeMs >= settings.restMin * 60000) {
+        activeMs = 0
+        say('cheer', `已经连续 ${settings.restMin} 分钟啦，起来喝口水～`, 12000, true)
+        chime('rest')
+      }
+    }
+
+    // ---- 主机事件 → 提醒 -------------------------------------------------------
+    function checkEvents(state) {
+      const seq = state.seq || { done: 0, ask: 0, error: 0 }
+      if (!seen) { seen = { ...seq }; return }
+      if (seq.ask > seen.ask) {
+        chime('ask')
+        notify('珠小峰：需要你确认', '有一步操作在等你点头')
+        say('confused', '这步需要你点个头～', 8000, true)
+      } else if (seq.done > seen.done) {
+        chime('done')
+        notify('珠小峰：搞定啦 ✌️', '这一轮完成了，回来看看吧')
+        if (away()) say('done', '搞定！快回来看看～', 12000, true)
+      }
+      seen = { ...seq }
     }
 
     // 把主机给的心情按时间往下走：收到 → 思考，搞定/疑惑 → 待机
     function settle(state) {
       const age = (state.now || Date.now()) - (state.at || 0)
-      if (state.mood === 'received' && age > 1600) return { mood: 'thinking', line: '让我想想…' }
-      if ((state.mood === 'done' || state.mood === 'confused') && age > 12000) return { mood: 'idle', line: null }
-      if (state.mood === 'idle' && state.line === '好，先停下' && age > 8000) return { mood: 'idle', line: null }
-      return state
+      let next = { mood: state.mood, line: state.line }
+      if (state.mood === 'received' && age > 1600) next = { mood: 'thinking', line: '让我想想…' }
+      if ((state.mood === 'done' || state.mood === 'confused') && age > 12000 && !state.pendingAsk) next = { mood: 'idle', line: null }
+      if (state.mood === 'idle' && state.line === '好，先停下' && age > 8000) next = { mood: 'idle', line: null }
+      // 长任务陪伴：跑了 3 分钟以上
+      if (state.running && ['thinking', 'reading', 'cheer'].includes(next.mood)) {
+        const ran = (state.now || Date.now()) - state.running.since
+        if (ran > 180000 && Math.floor(ran / 15000) % 2 === 1) next.line = `稳住，已攀登 ${minutes(ran)} 分钟`
+      }
+      return next
     }
 
-    let tapUntil = 0
-    let shown = { mood: 'idle', line: '一起向上！' }
-
-    function render(state) {
+    function paint() {
       const pet = document.getElementById(PET_ID)
       if (!pet) return
-      const next = settle(state)
-      const line = next.line ?? (shown.mood === 'idle' && shown.line ? shown.line : pick(IDLE_LINES))
-      if (next.mood !== shown.mood) {
-        pet.querySelector('img').src = `${ART}/${next.mood}.svg`
-        pet.querySelector('img').alt = `珠小峰：${line}`
-      }
-      if (Date.now() > tapUntil && (next.mood !== shown.mood || line !== shown.line)) {
-        pet.querySelector('.zf-say').textContent = line
-      }
+      if (pet.getAttribute('data-size') !== settings.size) pet.setAttribute('data-size', settings.size)
+      let next = lastState ? settle(lastState) : { mood: 'idle', line: null }
+      const f = focusState()
+      if (f.until > Date.now() && next.mood === 'idle') next = { mood: 'idle', line: `🍅 专注中 ${mmss(f.until - Date.now())}` }
+      let alert = false
+      if (overlay && overlay.until > Date.now()) { next = { mood: overlay.mood, line: overlay.line }; alert = overlay.alert }
+      else overlay = null
+      const line = next.line ?? (shown.mood === 'idle' && shown.line && !shown.line.startsWith('🍅') ? shown.line : pick(IDLE_LINES))
+      const img = pet.querySelector(':scope > img')
+      if (next.mood !== shown.mood) img.src = `${ART}/${next.mood}.svg`
+      img.alt = `珠小峰：${line}`
+      if (line !== shown.line) pet.querySelector('.zf-say').textContent = line
+      if (alert) pet.setAttribute('data-alert', '')
+      else pet.removeAttribute('data-alert')
       shown = { mood: next.mood, line }
     }
+
+    // ---- 菜单面板 --------------------------------------------------------------
+    function closePanel() {
+      document.getElementById('zhufeng-panel')?.remove()
+      document.getElementById(PET_ID)?.removeAttribute('data-open')
+    }
+    function togglePanel(forceOpen = false) {
+      if (document.getElementById('zhufeng-panel') && !forceOpen) return closePanel()
+      renderPanel(true)
+    }
+    function placePanel() {
+      const panel = document.getElementById('zhufeng-panel')
+      const pet = document.getElementById(PET_ID)
+      if (!panel || !pet) return
+      const r = pet.getBoundingClientRect()
+      const w = panel.offsetWidth, h = panel.offsetHeight
+      let left = r.left - w - 10
+      if (left < 8) left = Math.min(innerWidth - w - 8, r.right + 10)
+      const top = Math.max(8, Math.min(innerHeight - h - 8, r.bottom - h))
+      panel.style.left = `${left}px`
+      panel.style.top = `${top}px`
+    }
+
+    function renderPanel(open = false) {
+      let panel = document.getElementById('zhufeng-panel')
+      if (!panel && !open) return
+      const t = (lastState && lastState.today) || { turns: 0, tools: 0, runMs: 0, longestMs: 0 }
+      const streak = (lastState && lastState.streak) || 0
+      const f = focusState()
+      const focusing = f.until > Date.now()
+
+      const stat = (key, value, label) => el('div', { class: 'zf-stat' }, [el('b', { 'data-k': key, text: String(value) }), el('span', { text: label })])
+      const toggle = (key, title, hint, onOn) => el('label', {}, [
+        el('span', {}, [document.createTextNode(title), el('small', { text: hint })]),
+        el('input', { type: 'checkbox', checked: settings[key], onchange: (e) => { setSetting(key, e.target.checked); if (e.target.checked && onOn) onOn() } }),
+      ])
+      const sizes = [['s', '小'], ['m', '中'], ['l', '大']].map(([id, label]) => el('button', {
+        type: 'button', text: label, 'data-on': settings.size === id,
+        onclick: () => { setSetting('size', id); paint(); renderPanel() },
+      }))
+
+      const next = el('div', { id: 'zhufeng-panel', role: 'dialog', 'aria-label': '珠小峰菜单' }, [
+        el('h4', {}, [document.createTextNode('今日战报'), el('small', { 'data-k': 'streak', text: streakText(streak) })]),
+        el('div', { class: 'zf-grid' }, [
+          stat('turns', t.turns, '完成对话（轮）'),
+          stat('tools', t.tools, '调用工具（次）'),
+          stat('run', minutes(t.runMs), 'AI 干活（分钟）'),
+          stat('focus', focusDoneToday(), '专注番茄（个）'),
+        ]),
+        el('button', {
+          class: 'zf-focus', type: 'button', 'data-on': focusing, 'data-k': 'focusBtn',
+          text: focusText(f),
+          onclick: () => { primeAudio(); focusing ? stopFocus() : startFocus() },
+        }),
+        toggle('notify', '完成提醒', '你切走时，任务完成或需要确认就弹通知', askNotifyPermission),
+        toggle('sound', '提示音', '完成、确认、专注结束时轻轻响一声', () => { primeAudio(); chime('done') }),
+        toggle('rest', '休息提醒', `连续使用 ${settings.restMin} 分钟提醒你喝水活动`),
+        el('div', { class: 'zf-row' }, [el('span', { text: '珠小峰大小' }), el('div', { class: 'zf-seg' }, sizes)]),
+        el('div', { class: 'zf-foot' }, [
+          el('button', { type: 'button', text: '复位到右下角', onclick: () => { writeJson(POS_KEY, null); const pet = document.getElementById(PET_ID); if (pet) { pet.style.right = ''; pet.style.bottom = '' } placePanel() } }),
+          el('button', { type: 'button', text: '让它去休息', onclick: hidePet }),
+        ]),
+      ])
+      if (panel) panel.replaceWith(next)
+      else document.body.append(next)
+      document.getElementById(PET_ID)?.setAttribute('data-open', '')
+      placePanel()
+    }
+
+    function streakText(n) { return n > 0 ? `连续向上 ${n} 天` : '今天开始向上' }
+    function focusText(f) { return f.until > Date.now() ? `结束专注（还剩 ${mmss(f.until - Date.now())}）` : '🍅 开始专注 25 分钟' }
+
+    // 每秒只改数字和倒计时，不重建面板，免得吞掉正在进行的点击
+    function updatePanel() {
+      const panel = document.getElementById('zhufeng-panel')
+      if (!panel) return
+      const t = (lastState && lastState.today) || { turns: 0, tools: 0, runMs: 0 }
+      const f = focusState()
+      const values = {
+        turns: t.turns, tools: t.tools, run: minutes(t.runMs), focus: focusDoneToday(),
+        streak: streakText((lastState && lastState.streak) || 0), focusBtn: focusText(f),
+      }
+      for (const [key, value] of Object.entries(values)) {
+        const node = panel.querySelector(`[data-k="${key}"]`)
+        if (node && node.textContent !== String(value)) node.textContent = String(value)
+      }
+      const btn = panel.querySelector('[data-k="focusBtn"]')
+      if (btn && btn.hasAttribute('data-on') !== f.until > Date.now()) renderPanel()
+    }
+
+    function onOutside(e) {
+      const panel = document.getElementById('zhufeng-panel')
+      if (!panel) return
+      if (panel.contains(e.target) || document.getElementById(PET_ID)?.contains(e.target)) return
+      closePanel()
+    }
+    function onKey(e) { if (e.key === 'Escape') closePanel() }
 
     // ---- 运行状态行：「深度求索中，用时 58秒 ···」→「架设路绳 58秒 ···」 --------------------
     // 文字归 DSH 所有、每秒重写，这里不碰它：只给文字元素加 data-zf-label，再用 CSS 把原文换成登山用语。
@@ -279,26 +555,39 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
         wordAt = Date.now()
       }
       const text = String(hostText || '').trim()
-      // 中文「…用时 2分7秒 ···」，英文「… for 2m 7s ···」，其他语言取第一个数字起的部分
       const m = text.match(/用时\s*(.+?)\s*[·.…]*$/) || text.match(/\bfor\s+(.+?)\s*[·.…]*$/i) || text.match(/(\d.*?)\s*[·.…]*$/)
       return m ? `${word} ${m[1]} ···` : `${word}…`
     }
 
     function decorateRunning() {
-      const rows = document.querySelectorAll('[data-chat-running]')
-      for (const row of rows) {
+      for (const row of document.querySelectorAll('[data-chat-running]')) {
         const spans = row.querySelectorAll('[data-shimmer] [class*="text"]')
         if (spans.length === 0) continue
-        const base = Array.from(spans).find((el) => !el.hasAttribute('data-shimmer-text')) || spans[0]
+        const base = Array.from(spans).find((node) => !node.hasAttribute('data-shimmer-text')) || spans[0]
         const host = base.hasAttribute('data-shimmer-text') ? base.getAttribute('data-shimmer-text') : base.textContent
         const label = climbLabel(host)
-        for (const el of spans) {
-          if (!el.style.getPropertyValue('--zf-fs') && el.parentElement) {
-            el.style.setProperty('--zf-fs', getComputedStyle(el.parentElement).fontSize)
+        for (const node of spans) {
+          if (!node.style.getPropertyValue('--zf-fs') && node.parentElement) {
+            node.style.setProperty('--zf-fs', getComputedStyle(node.parentElement).fontSize)
           }
-          if (el.getAttribute('data-zf-label') !== label) el.setAttribute('data-zf-label', label)
+          if (node.getAttribute('data-zf-label') !== label) node.setAttribute('data-zf-label', label)
         }
       }
+    }
+
+    // ---- 页面挂载 --------------------------------------------------------------
+    function ensureStyle() {
+      let style = document.getElementById(STYLE_ID)
+      if (!style) style = el('style', { id: STYLE_ID, text: CSS })
+      if (document.head.lastElementChild !== style) document.head.append(style)
+    }
+
+    function ensureScene() {
+      if (document.getElementById(LAYER_ID)) return
+      const layer = el('div', { id: LAYER_ID, 'aria-hidden': 'true' }, ['light', 'dark'].map((mode) =>
+        el('img', { class: `zf-${mode}`, alt: '', src: `${ART}/scene-${mode}.svg` })))
+      document.body.prepend(layer)
+      document.body.setAttribute(FLAG, '1')
     }
 
     function apply(ctx) {
@@ -313,16 +602,31 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
       ctx.effect(() => {
         let stopped = false
         let timer = null
+        let greeted = false
+        document.addEventListener('pointerdown', onOutside, true)
+        document.addEventListener('keydown', onKey)
+        document.addEventListener('pointerdown', primeAudio, { once: true, capture: true })
+
         const tick = async () => {
           if (stopped) return
           try {
             ensureStyle()
             ensureScene()
             if (readJson(HIDE_KEY) !== true) mountPet()
-            if (document.visibilityState === 'visible' && document.getElementById(PET_ID)) {
-              const res = await fetch('/zhufeng/state', { cache: 'no-store' })
-              if (res.ok) render(await res.json())
+            if (!greeted && settings.greet && document.getElementById(PET_ID)) {
+              greeted = true
+              const key = 'zhufeng-greeted'
+              if (readJson(key) !== dayKey()) { writeJson(key, dayKey()); say('received', greeting(), 5000) }
             }
+            const res = await fetch('/zhufeng/state', { cache: 'no-store' })
+            if (res.ok) {
+              lastState = await res.json()
+              checkEvents(lastState)
+            }
+            checkFocus()
+            checkRest()
+            paint()
+            updatePanel()
           } catch (err) {}
           if (!stopped) timer = setTimeout(tick, 1000)
         }
@@ -330,6 +634,9 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
         return () => {
           stopped = true
           clearTimeout(timer)
+          document.removeEventListener('pointerdown', onOutside, true)
+          document.removeEventListener('keydown', onKey)
+          closePanel()
           document.getElementById(PET_ID)?.remove()
           document.getElementById('zhufeng-pet-call')?.remove()
           document.getElementById(LAYER_ID)?.remove()
@@ -353,7 +660,7 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
         return () => {
           observer.disconnect()
           clearInterval(timer)
-          for (const el of document.querySelectorAll('[data-zf-label]')) el.removeAttribute('data-zf-label')
+          for (const node of document.querySelectorAll('[data-zf-label]')) node.removeAttribute('data-zf-label')
         }
       }, 'zhufeng-theme: climbing status words')
     }
