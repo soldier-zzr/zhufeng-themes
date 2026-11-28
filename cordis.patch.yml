@@ -1,0 +1,5 @@
+# dsh-zhufeng-theme —— DSH bundle patch
+# 安装：dsh plugin --profile <你的 profile> add github:soldier-zzr/zhufeng-themes
+- insert:
+    - id: zhufeng-theme
+      name: 'dsh-zhufeng-theme'

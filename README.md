@@ -31,7 +31,22 @@
 
 终端里它会在底部状态栏说话。`/xiaofeng hide` 让它休息，`/xiaofeng show` 叫它回来。
 
-## 安装
+## 安装到 DeepSeek Harness（DSH）
+
+DSH 用的是原生版（仓库根目录的 `dsh/`），和 Claude Code 版是同一套画面：珠峰配色、雪山背景、右下角的珠小峰。
+
+```
+dsh plugin --profile web add github:soldier-zzr/zhufeng-themes
+```
+
+装完重启 DSH。也可以直接对 DSH 说「从 github:soldier-zzr/zhufeng-themes 安装插件」。
+
+- 珠小峰可以拖到任何位置，位置会记住；点它会说一句话。
+- 鼠标移上去右上角有 ×，让它去休息；右下角的 🐾 按钮叫它回来。
+- 背景跟着 DSH 的浅色 / 深色设置自动切换。
+
+## 安装到 Claude Code
+
 
 在 Claude Code 里输入：
 

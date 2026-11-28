@@ -1,0 +1,36 @@
+{
+  "name": "dsh-zhufeng-theme",
+  "version": "0.1.0",
+  "description": "珠峰主题：日照金山 / 星夜珠峰双模式配色、动态雪山背景、右下角珠小峰桌宠（随对话状态换表情）。",
+  "keywords": ["dsh-plugin", "deepseek-harness", "theme", "skin", "pet", "zhufeng"],
+  "license": "MIT",
+  "author": "珠峰传媒",
+  "type": "module",
+  "main": "dsh/index.js",
+  "repository": { "type": "git", "url": "git+https://github.com/soldier-zzr/zhufeng-themes.git" },
+  "homepage": "https://github.com/soldier-zzr/zhufeng-themes#readme",
+  "exports": {
+    ".": "./dsh/index.js",
+    "./client": "./dsh/client.js",
+    "./skin.json": "./skin.json",
+    "./package.json": "./package.json"
+  },
+  "files": ["dsh/index.js", "dsh/client.js", "dsh/art/*.svg", "cordis.patch.yml", "skin.json", "README.md", "LICENSE"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-theme"]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-client-ui-theme": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-client-ui-theme": { "optional": true }
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}
