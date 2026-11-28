@@ -1,0 +1,8 @@
+{
+  "name": "zhufeng-theme",
+  "version": "0.1.0",
+  "description": "珠峰主题皮肤：日照金山 / 星夜珠峰双模式配色、动态雪山背景、终端「海拔」状态栏",
+  "license": "MIT",
+  "author": { "name": "珠峰传媒" },
+  "types": "./types/index.d.ts"
+}

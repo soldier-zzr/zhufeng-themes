@@ -1,0 +1,14 @@
+{
+  "name": "zhufeng-themes",
+  "owner": { "name": "珠峰传媒" },
+  "metadata": { "description": "珠峰系列 Claude Code 主题皮肤" },
+  "plugins": [
+    {
+      "name": "zhufeng-theme",
+      "source": "./themes/zhufeng-theme",
+      "description": "日照金山 / 星夜珠峰：双模式配色、动态雪山背景、终端海拔状态栏",
+      "version": "0.1.0",
+      "category": "theme"
+    }
+  ]
+}
