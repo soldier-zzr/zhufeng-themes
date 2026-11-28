@@ -6,7 +6,7 @@
  *  · 运行状态行：「深度求索中，用时 58秒」显示成「架设路绳 58秒」。
  *  · 珠小峰：右下角桌宠，跟着对话状态换表情；可拖动；点它说话；右键或 ⋯ 打开菜单：
  *      今日战报（完成轮数、工具次数、AI 干活时长、专注番茄、连续使用天数）、
- *      🍅 25 分钟专注、完成/确认系统通知、提示音、休息提醒、大小、复位。
+ *      🍅 25 分钟专注、完成/确认系统通知、提示音、休息提醒、余额提醒、大小、复位。
  */
 
 window.__ModuleLoader__.load({
@@ -155,6 +155,12 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
 #zhufeng-panel label{display:flex;justify-content:space-between;align-items:center;padding:4px 2px;cursor:pointer}
 #zhufeng-panel label span small{display:block;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary,#566072)}
 #zhufeng-panel input[type=checkbox]{width:16px;height:16px;accent-color:var(--dsw-alias-brand-primary,#2F5F9E);cursor:pointer}
+#zhufeng-panel .zf-bal{display:flex;justify-content:space-between;align-items:center;border-radius:10px;padding:6px 10px;margin:-4px 0 10px;background:var(--dsw-alias-interactive-bg-hover,#E8E3DA)}
+#zhufeng-panel .zf-bal b{font-size:15px;font-variant-numeric:tabular-nums}
+#zhufeng-panel .zf-bal[data-low]{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#B83A2E) 14%,transparent)}
+#zhufeng-panel .zf-bal[data-low] b{color:var(--dsw-alias-state-error-primary,#B83A2E)}
+#zhufeng-panel .zf-bal span{font-size:11.5px;color:var(--dsw-alias-label-secondary,#384255)}
+#zhufeng-panel input[type=number]{width:52px;padding:1px 4px;border-radius:6px;border:.5px solid var(--dsw-alias-border-l2,#DDD6CA);background:var(--dsw-specific-input-major,#fff);color:inherit;font:12px/18px ${FONT};text-align:right}
 #zhufeng-panel .zf-row{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 4px}
 #zhufeng-panel .zf-seg{display:flex;border-radius:8px;overflow:hidden;background:var(--dsw-alias-interactive-bg-hover,#E8E3DA)}
 #zhufeng-panel .zf-seg button{border:0;background:none;padding:2px 10px;font:12px/20px ${FONT};cursor:pointer;color:inherit}
@@ -214,7 +220,7 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
 
     // ---- 设置（每台电脑自己记） -------------------------------------------------
     const SETTINGS_KEY = 'zhufeng-settings'
-    const DEFAULTS = { notify: true, sound: true, rest: true, restMin: 50, size: 'm', greet: true }
+    const DEFAULTS = { notify: true, sound: true, rest: true, restMin: 50, size: 'm', greet: true, lowBalance: true, lowBalanceAt: 10 }
     let settings = { ...DEFAULTS, ...(readJson(SETTINGS_KEY) || {}) }
     function setSetting(key, value) {
       settings = { ...settings, [key]: value }
@@ -392,6 +398,28 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
       }
     }
 
+    // ---- 余额提醒 --------------------------------------------------------------
+    // 第一次跌破提醒线时提醒；之后仍低于提醒线，每天再提醒一次；充值回到提醒线以上就重置。
+    const BAL_KEY = 'zhufeng-balance-alert'
+    const money = (b) => `${b.currency === 'CNY' ? '¥' : ''}${Number(b.amount).toFixed(2)}${b.currency === 'CNY' ? '' : ' ' + b.currency}`
+    function isLow(b) { return !!b && settings.lowBalance && Number(b.amount) < Number(settings.lowBalanceAt) }
+    function checkBalance(state) {
+      const b = state.balance
+      if (!b || !settings.lowBalance) return
+      const mark = readJson(BAL_KEY) || { low: false, day: '' }
+      if (!isLow(b)) { if (mark.low) writeJson(BAL_KEY, { low: false, day: '' }); return }
+      if (mark.low && mark.day === dayKey()) return
+      writeJson(BAL_KEY, { low: true, day: dayKey() })
+      say('confused', `余额只剩 ${money(b)}，记得充值～`, 15000, true)
+      chime('ask')
+      notify('珠小峰：DeepSeek 余额不足', `余额只剩 ${money(b)}，低于你设的 ${settings.lowBalanceAt} 元提醒线`)
+    }
+    function balanceText(state) {
+      if (state && state.balance) return money(state.balance)
+      if (state && state.balanceError) return '读不到'
+      return '查询中…'
+    }
+
     // ---- 主机事件 → 提醒 -------------------------------------------------------
     function checkEvents(state) {
       const seq = state.seq || { done: 0, ask: 0, error: 0 }
@@ -491,6 +519,10 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
           stat('run', minutes(t.runMs), 'AI 干活（分钟）'),
           stat('focus', focusDoneToday(), '专注番茄（个）'),
         ]),
+        el('div', { class: 'zf-bal', 'data-low': isLow(lastState && lastState.balance), title: (lastState && lastState.balanceError) || '' }, [
+          el('span', { text: 'DeepSeek 余额' }),
+          el('b', { 'data-k': 'balance', text: balanceText(lastState) }),
+        ]),
         el('button', {
           class: 'zf-focus', type: 'button', 'data-on': focusing, 'data-k': 'focusBtn',
           text: focusText(f),
@@ -499,6 +531,24 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
         toggle('notify', '完成提醒', '你切走时，任务完成或需要确认就弹通知', askNotifyPermission),
         toggle('sound', '提示音', '完成、确认、专注结束时轻轻响一声', () => { primeAudio(); chime('done') }),
         toggle('rest', '休息提醒', `连续使用 ${settings.restMin} 分钟提醒你喝水活动`),
+        el('label', {}, [
+          el('span', {}, [
+            document.createTextNode('余额提醒'),
+            el('small', {}, [
+              document.createTextNode('低于 '),
+              el('input', {
+                type: 'number', min: '0', step: '1', value: String(settings.lowBalanceAt), 'aria-label': '余额提醒线（元）',
+                onchange: (e) => {
+                  const v = Number(e.target.value)
+                  if (Number.isFinite(v) && v >= 0) { setSetting('lowBalanceAt', v); writeJson(BAL_KEY, null); if (lastState) checkBalance(lastState) }
+                  renderPanel()
+                },
+              }),
+              document.createTextNode(' 元时提醒你充值'),
+            ]),
+          ]),
+          el('input', { type: 'checkbox', checked: settings.lowBalance, onchange: (e) => { setSetting('lowBalance', e.target.checked); writeJson(BAL_KEY, null); if (e.target.checked) askNotifyPermission(); renderPanel() } }),
+        ]),
         el('div', { class: 'zf-row' }, [el('span', { text: '珠小峰大小' }), el('div', { class: 'zf-seg' }, sizes)]),
         el('div', { class: 'zf-foot' }, [
           el('button', { type: 'button', text: '复位到右下角', onclick: () => { writeJson(POS_KEY, null); const pet = document.getElementById(PET_ID); if (pet) { pet.style.right = ''; pet.style.bottom = '' } placePanel() } }),
@@ -523,7 +573,10 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
       const values = {
         turns: t.turns, tools: t.tools, run: minutes(t.runMs), focus: focusDoneToday(),
         streak: streakText((lastState && lastState.streak) || 0), focusBtn: focusText(f),
+        balance: balanceText(lastState),
       }
+      const bal = panel.querySelector('.zf-bal')
+      if (bal && bal.hasAttribute('data-low') !== isLow(lastState && lastState.balance)) renderPanel()
       for (const [key, value] of Object.entries(values)) {
         const node = panel.querySelector(`[data-k="${key}"]`)
         if (node && node.textContent !== String(value)) node.textContent = String(value)
@@ -622,6 +675,7 @@ body[data-ds-dark-theme] #${LAYER_ID} .zf-dark{opacity:1}
             if (res.ok) {
               lastState = await res.json()
               checkEvents(lastState)
+              checkBalance(lastState)
             }
             checkFocus()
             checkRest()

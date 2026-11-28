@@ -9,8 +9,12 @@
  *        seq: { done, ask, error },     每类事件的计数，浏览器据此弹提醒、响提示音
  *        today, streak }                今日战报与连续使用天数
  * 3. 今日战报存在 ~/.dsh/zhufeng/stats.json（只记数字：轮数、工具次数、时长），保留 90 天。
+ * 4. DeepSeek 余额，/zhufeng/state 里的 balance，供余额提醒用。两条路，都按可选服务读取：
+ *      ① DSH 凭据库里的 DEEPSEEK_API_KEY → 只发给 api.deepseek.com/user/balance；
+ *      ② 没有密钥时用 DSH 自带的 deepseekAccount 服务（左下角余额也是它查的）。
+ *    每 10 分钟查一次，每轮对话结束后最多每分钟补查一次。密钥不落盘、不出现在任何响应里。
  *
- * 只读路由；唯一写入的文件是上面的统计文件。不读任何凭据，不记录对话内容。
+ * 只读路由；唯一写入的文件是上面的统计文件。不记录对话内容。
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -26,6 +30,48 @@ const READ_TOOL = /read|grep|glob|search|fetch|list|view|find|ls|cat|open/i
 const STATS_DIR = join(homedir(), '.dsh', 'zhufeng')
 const STATS_FILE = join(STATS_DIR, 'stats.json')
 const KEEP_DAYS = 90
+const BALANCE_URL = 'https://api.deepseek.com/user/balance'
+const BALANCE_EVERY_MS = 10 * 60 * 1000
+const BALANCE_AFTER_TURN_MS = 60 * 1000
+
+function optional(ctx, name) {
+  try { return typeof ctx.get === 'function' ? ctx.get(name) : null } catch (err) { return null }
+}
+
+async function balanceFromKey(ctx) {
+  const credentials = optional(ctx, 'credentials')
+  if (!credentials || typeof credentials.resolve !== 'function') return null
+  let cred = null
+  try { cred = await credentials.resolve('DEEPSEEK_API_KEY') } catch (err) { return null }
+  const key = cred && (cred.value || cred)
+  if (typeof key !== 'string' || key.length === 0) return null
+  const res = await fetch(BALANCE_URL, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) })
+  if (!res.ok) throw new Error(`余额接口 HTTP ${res.status}`)
+  const data = await res.json()
+  const infos = Array.isArray(data && data.balance_infos) ? data.balance_infos : []
+  const info = infos.find((x) => x && x.currency === 'CNY') || infos[0]
+  const amount = Number(info && info.total_balance)
+  if (!Number.isFinite(amount)) throw new Error('余额接口返回结构异常')
+  return { amount, currency: String(info.currency || 'CNY'), source: 'apikey' }
+}
+
+async function balanceFromAccount(ctx) {
+  const account = optional(ctx, 'deepseekAccount')
+  if (!account || typeof account.getBalance !== 'function') return null
+  const result = await account.getBalance({
+    version: String(process.env.DSH_CLIENT_VERSION || process.env.DSH_VERSION || 'unknown'),
+    locale: String(process.env.DSH_LOCALE || 'zh_CN'),
+    timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+  })
+  if (!result || result.status !== 'ready') return null
+  const wallets = [...(Array.isArray(result.value) ? result.value : []), ...(Array.isArray(result.bonusWallets) ? result.bonusWallets : [])]
+    .filter((w) => w && Number.isFinite(Number(w.balance)))
+  if (wallets.length === 0) return null
+  const cny = wallets.filter((w) => String(w.currency || 'CNY').toUpperCase() === 'CNY')
+  const use = cny.length > 0 ? cny : wallets
+  const amount = use.reduce((sum, w) => sum + Number(w.balance), 0)
+  return { amount: Math.round(amount * 100) / 100, currency: String(use[0].currency || 'CNY').toUpperCase(), source: 'account' }
+}
 
 function loadArt() {
   const files = new Map()
@@ -104,6 +150,32 @@ export function apply(ctx) {
   const running = new Map() // sessionId -> turn start time
   let pendingAsk = false
   let saveTimer = null
+  let balance = null          // { amount, currency, source, at }
+  let balanceError = null
+  let balanceBusy = false
+  let balanceAt = 0
+
+  async function refreshBalance() {
+    if (balanceBusy) return
+    balanceBusy = true
+    balanceAt = Date.now()
+    try {
+      let found = null
+      try { found = await balanceFromKey(ctx) } catch (err) { balanceError = String((err && err.message) || err) }
+      if (!found) found = await balanceFromAccount(ctx)
+      if (found) { balance = { ...found, at: Date.now() }; balanceError = null }
+      else if (!balance) balanceError = balanceError || '没有找到 DeepSeek 密钥或账号登录'
+    } catch (err) {
+      balanceError = String((err && err.message) || err)
+    } finally {
+      balanceBusy = false
+    }
+  }
+  ctx.effect(() => {
+    const first = setTimeout(refreshBalance, 3000)
+    const timer = setInterval(refreshBalance, BALANCE_EVERY_MS)
+    return () => { clearTimeout(first); clearInterval(timer) }
+  }, 'zhufeng-theme: balance poll')
 
   function today() {
     const key = dayKey()
@@ -156,6 +228,7 @@ export function apply(ctx) {
           day.longestMs = Math.max(day.longestMs, ms)
         }
         save()
+        if (now - balanceAt > BALANCE_AFTER_TURN_MS) void refreshBalance()
       }
 
       const next = moodFor(type, data)
@@ -180,6 +253,8 @@ export function apply(ctx) {
         seq,
         today: today(),
         streak: streakOf(stats.days),
+        balance,
+        balanceError: balance ? null : balanceError,
       })
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       res.end(body)
