@@ -38,10 +38,14 @@ window.__ModuleLoader__.load({
       return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
     }
 
+    // 底色透明度：越小山越清楚。DSH 会在后面追加自己的样式表盖掉令牌，
+    // 所以除了 overrideTokens，下面的 CSS 还用更高优先级的选择器再写一遍（参考 dsh-wallpaper 的做法）。
+    const SEE = { page: { light: 0.32, dark: 0.42 }, side: { light: 0.62, dark: 0.68 } }
+
     const tokens = {
       // 底层半透明，让雪山背景透出来；卡片、输入框保持实色，字始终清楚
-      '--dsw-alias-bg-base': p(glass(L.page, 0.55), glass(D.page, 0.58)),
-      '--dsw-specific-sidebar-fill': p(glass(L.side, 0.78), glass(D.side, 0.8)),
+      '--dsw-alias-bg-base': p(glass(L.page, SEE.page.light), glass(D.page, SEE.page.dark)),
+      '--dsw-specific-sidebar-fill': p(glass(L.side, SEE.side.light), glass(D.side, SEE.side.dark)),
       '--dsw-alias-bg-layer-1': p(L.card, D.card),
       '--dsw-alias-bg-layer-2': p(L.card, D.card),
       '--dsw-alias-bg-layer-3': p(L.card, D.card),
@@ -106,6 +110,9 @@ window.__ModuleLoader__.load({
 
     // ---- 背景层与桌宠样式 ------------------------------------------------------
     const CSS = `
+body[${FLAG}]{--dsw-alias-bg-base:${glass(L.page, SEE.page.light)};--dsw-specific-sidebar-fill:${glass(L.side, SEE.side.light)}}
+body[data-ds-dark-theme][${FLAG}]{--dsw-alias-bg-base:${glass(D.page, SEE.page.dark)};--dsw-specific-sidebar-fill:${glass(D.side, SEE.side.dark)}}
+html,body[${FLAG}]{background:transparent}
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;-webkit-app-region:initial!important}
 #${LAYER_ID} img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s ease}
 #${LAYER_ID} .zf-dark{opacity:0}
